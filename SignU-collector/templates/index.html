@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频上传</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input, select, textarea { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 10px; border: 1px solid #ccc; }
+        .disabled-content { opacity: 0.5; pointer-events: none; }
+        .hidden { display: none; }
+        
+        .permission-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .permission-modal {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 450px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .permission-modal h2 {
+            margin-top: 0;
+            color: #333;
+        }
+        
+        .permission-modal p {
+            color: #666;
+            line-height: 1.6;
+            margin: 15px 0;
+        }
+        
+        .permission-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        
+        .btn-agree {
+            background: #28a745;
+        }
+        
+        .btn-agree:hover {
+            background: #218838;
+        }
+        
+        .btn-disagree {
+            background: #dc3545;
+        }
+        
+        .btn-disagree:hover {
+            background: #c82333;
+        }
+        
+        .rejected-message {
+            color: #dc3545;
+            font-weight: bold;
+            font-size: 18px;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        
+        .other-emotion {
+            margin-top: 10px;
+        }
+        
+        .personal-info-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+        }
+        
+        .personal-info-modal {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .personal-info-modal h2 {
+            margin-top: 0;
+            color: #333;
+            text-align: center;
+        }
+        
+        .disclaimer {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .disclaimer strong {
+            color: #dc3545;
+        }
+        
+        .btn-skip {
+            background: #6c757d;
+        }
+        
+        .btn-skip:hover {
+            background: #5a6268;
+        }
+        
+        .final-success {
+            text-align: center;
+            padding: 40px 20px;
+        }
+        
+        .final-success h2 {
+            color: #28a745;
+        }
+        
+        .select-mode {
+            text-align: center;
+            padding: 50px 20px;
+        }
+        
+        .mode-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+        
+        .mode-button {
+            padding: 20px 40px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-mode {
+            background: #007bff;
+            color: white;
+        }
+        
+        .upload-mode:hover {
+            background: #0056b3;
+        }
+        
+        .record-mode {
+            background: #28a745;
+            color: white;
+        }
+        
+        .record-mode:hover {
+            background: #1e7e34;
+        }
+
+        .realtime-mode {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .realtime-mode:hover {
+            background: #138496;
+        }
+        
+        .btn-back {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        
+        .btn-back:hover {
+            background: #5a6268;
+        }
+        
+        .recording-section {
+            margin-top: 20px;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .video-container video {
+            width: 100%;
+            height: auto;
+            transform: scaleX(-1);
+        }
+        
+        .countdown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 80px;
+            font-weight: bold;
+            color: #fff;
+        }
+        
+        .recording-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .recording-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        
+        .btn-record {
+            background: #dc3545;
+        }
+        
+        .btn-record:hover {
+            background: #c82333;
+        }
+        
+        .btn-stop {
+            background: #28a745;
+        }
+        
+        .btn-stop:hover {
+            background: #218838;
+        }
+        
+        .btn-camera {
+            background: #17a2b8;
+        }
+        
+        .btn-camera:hover {
+            background: #138496;
+        }
+        
+        .recording-time {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .or-divider {
+            text-align: center;
+            margin: 20px 0;
+            color: #999;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="uploadHintOverlay" class="permission-overlay" style="display: none;">
+        <div class="permission-modal">
+            <h2>视频格式提示</h2>
+            <p>请确保您上传的视频是自拍镜像录制（即观看视频画面的左边对应您的左手）。</p>
+            <p>如果视频不是镜像录制，可能会影响手语识别的准确性。</p>
+            <div class="permission-buttons">
+                <button class="btn-agree" onclick="confirmUploadHint()">已知晓</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="permissionOverlay" class="permission-overlay">
+        <div class="permission-modal">
+            <h2>权限许可</h2>
+            <p>
+                尊敬的用户，在使用本系统前，请您仔细阅读以下内容：
+            </p>
+            <p>
+                本系统将收集您上传的视频文件及相关表单数据，用于手语识别与分析研究。
+                您的上传内容将被严格保密，仅用于学术研究目的。
+            </p>
+            <p>
+                请您确认是否同意授予以下权限：
+            </p>
+            <ul>
+                <li>允许上传视频文件至服务器</li>
+                <li>允许收集表单数据（词汇、区域、情感描述）</li>
+                <li>允许存储和处理您的上传内容</li>
+            </ul>
+            <div class="permission-buttons">
+                <button class="btn-disagree" onclick="handlePermission(false)">不同意</button>
+                <button class="btn-agree" onclick="handlePermission(true)">同意</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainContent">
+        <div id="selectMode" class="select-mode">
+            <h1>选择上传方式</h1>
+            <div class="mode-buttons">
+                <button class="mode-button upload-mode" onclick="selectUploadMode()">上传视频文件</button>
+                <button class="mode-button record-mode" onclick="selectRecordMode()">现场录制</button>
+                <button class="mode-button realtime-mode" onclick="window.location.href='/realtime'">在线翻译</button>
+            </div>
+        </div>
+
+        <div id="uploadFormSection" style="display: none;">
+            <h1>上传视频文件</h1>
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label>视频文件:</label>
+                    <input type="file" name="video" accept="video/*" required>
+                </div>
+                <div class="form-group">
+                    <label>翻译:</label>
+                    <input type="text" name="vocab" placeholder="请输入翻译">
+                </div>
+                <div class="form-group">
+                    <label>适用地区:</label>
+                    <select name="area">
+                        <option value="">请选择区域</option>
+                        <option value="beijing">北京市</option>
+                        <option value="tianjin">天津市</option>
+                        <option value="hebei">河北省</option>
+                        <option value="shanxi">山西省</option>
+                        <option value="neimenggu">内蒙古自治区</option>
+                        <option value="liaoning">辽宁省</option>
+                        <option value="jilin">吉林省</option>
+                        <option value="heilongjiang">黑龙江省</option>
+                        <option value="shanghai">上海市</option>
+                        <option value="jiangsu">江苏省</option>
+                        <option value="zhejiang">浙江省</option>
+                        <option value="anhui">安徽省</option>
+                        <option value="fujian">福建省</option>
+                        <option value="jiangxi">江西省</option>
+                        <option value="shandong">山东省</option>
+                        <option value="henan">河南省</option>
+                        <option value="hubei">湖北省</option>
+                        <option value="hunan">湖南省</option>
+                        <option value="guangdong">广东省</option>
+                        <option value="guangxi">广西壮族自治区</option>
+                        <option value="hainan">海南省</option>
+                        <option value="chongqing">重庆市</option>
+                        <option value="sichuan">四川省</option>
+                        <option value="guizhou">贵州省</option>
+                        <option value="yunnan">云南省</option>
+                        <option value="xizang">西藏自治区</option>
+                        <option value="shaanxi">陕西省</option>
+                        <option value="gansu">甘肃省</option>
+                        <option value="qinghai">青海省</option>
+                        <option value="ningxia">宁夏回族自治区</option>
+                        <option value="xinjiang">新疆维吾尔自治区</option>
+                        <option value="xianggang">香港特别行政区</option>
+                        <option value="aomen">澳门特别行政区</option>
+                        <option value="taiwan">台湾省</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>是否存在情绪辅助表达:</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="has_emotion" value="yes" onclick="toggleEmotionField(true)"> 是
+                        </label>
+                        <label>
+                            <input type="radio" name="has_emotion" value="no" checked onclick="toggleEmotionField(false)"> 否
+                        </label>
+                    </div>
+                </div>
+                <div id="emotionSection" class="form-group hidden">
+                    <label>情绪种类:</label>
+                    <select name="emotion" id="emotionSelect" onchange="toggleOtherEmotion()">
+                        <option value="">请选择情绪</option>
+                        <option value="happy">开心</option>
+                        <option value="angry">愤怒</option>
+                        <option value="sad">悲伤</option>
+                        <option value="confused">疑惑</option>
+                        <option value="other">其他</option>
+                    </select>
+                    <div id="otherEmotionInput" class="other-emotion hidden">
+                        <label>请输入其他情绪:</label>
+                        <input type="text" name="emotion_other" placeholder="请输入具体情绪">
+                    </div>
+                </div>
+                <button type="submit">确认上传</button>
+                <button type="button" class="btn-back" onclick="goBackToSelect()">返回选择</button>
+            </form>
+        </div>
+
+        <div id="recordSection" style="display: none;">
+            <h1>现场录制</h1>
+            <div class="video-container">
+                <video id="preview" autoplay muted playsinline></video>
+                <div id="countdownOverlay" class="countdown-overlay hidden">3</div>
+                <div id="recordingIndicator" class="recording-indicator hidden">录制中...</div>
+                <div id="permissionPrompt" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: flex; flex-direction: column; justify-content: center; align-items: center; color: white;">
+                    <p style="margin-bottom: 20px;">需要摄像头和麦克风权限</p>
+                    <button id="requestPermission" class="btn-camera" onclick="requestCameraPermission()">授权摄像头</button>
+                </div>
+            </div>
+            <div class="recording-controls">
+                <button id="startRecording" class="btn-record" style="display: none;" onclick="startRecording()">开始录制</button>
+                <button id="stopRecording" class="btn-stop" style="display: none;" onclick="stopRecording()">结束录制</button>
+                <button id="switchCamera" class="btn-camera" style="display: none;" onclick="switchCamera()">切换摄像头</button>
+                <button id="backFromRecord" class="btn-back" style="display: inline-block;" onclick="goBackToSelect()">返回选择</button>
+            </div>
+            <div class="recording-time" id="recordingTime">00:00</div>
+        </div>
+
+        <div id="recordFormSection" style="display: none;">
+            <h1>录制完成 - 填写信息</h1>
+            <form id="recordForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label>录制视频:</label>
+                    <div class="video-preview-info">已录制视频，时长: <span id="recordedDuration">00:00</span></div>
+                </div>
+                <div class="form-group">
+                    <label>翻译:</label>
+                    <input type="text" name="vocab" placeholder="请输入翻译">
+                </div>
+                <div class="form-group">
+                    <label>适用地区:</label>
+                    <select name="area">
+                        <option value="">请选择区域</option>
+                        <option value="beijing">北京市</option>
+                        <option value="tianjin">天津市</option>
+                        <option value="hebei">河北省</option>
+                        <option value="shanxi">山西省</option>
+                        <option value="neimenggu">内蒙古自治区</option>
+                        <option value="liaoning">辽宁省</option>
+                        <option value="jilin">吉林省</option>
+                        <option value="heilongjiang">黑龙江省</option>
+                        <option value="shanghai">上海市</option>
+                        <option value="jiangsu">江苏省</option>
+                        <option value="zhejiang">浙江省</option>
+                        <option value="anhui">安徽省</option>
+                        <option value="fujian">福建省</option>
+                        <option value="jiangxi">江西省</option>
+                        <option value="shandong">山东省</option>
+                        <option value="henan">河南省</option>
+                        <option value="hubei">湖北省</option>
+                        <option value="hunan">湖南省</option>
+                        <option value="guangdong">广东省</option>
+                        <option value="guangxi">广西壮族自治区</option>
+                        <option value="hainan">海南省</option>
+                        <option value="chongqing">重庆市</option>
+                        <option value="sichuan">四川省</option>
+                        <option value="guizhou">贵州省</option>
+                        <option value="yunnan">云南省</option>
+                        <option value="xizang">西藏自治区</option>
+                        <option value="shaanxi">陕西省</option>
+                        <option value="gansu">甘肃省</option>
+                        <option value="qinghai">青海省</option>
+                        <option value="ningxia">宁夏回族自治区</option>
+                        <option value="xinjiang">新疆维吾尔自治区</option>
+                        <option value="xianggang">香港特别行政区</option>
+                        <option value="aomen">澳门特别行政区</option>
+                        <option value="taiwan">台湾省</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>是否存在情绪辅助表达:</label>
+                    <div class="radio-group">
+                        <label>
+                            <input type="radio" name="has_emotion" value="yes" onclick="toggleEmotionField2(true)"> 是
+                        </label>
+                        <label>
+                            <input type="radio" name="has_emotion" value="no" checked onclick="toggleEmotionField2(false)"> 否
+                        </label>
+                    </div>
+                </div>
+                <div id="emotionSection2" class="form-group hidden">
+                    <label>情绪种类:</label>
+                    <select name="emotion" id="emotionSelect2" onchange="toggleOtherEmotion2()">
+                        <option value="">请选择情绪</option>
+                        <option value="happy">开心</option>
+                        <option value="angry">愤怒</option>
+                        <option value="sad">悲伤</option>
+                        <option value="confused">疑惑</option>
+                        <option value="other">其他</option>
+                    </select>
+                    <div id="otherEmotionInput2" class="other-emotion hidden">
+                        <label>请输入其他情绪:</label>
+                        <input type="text" name="emotion_other" placeholder="请输入具体情绪">
+                    </div>
+                </div>
+                <button type="button" class="btn-agree" onclick="submitRecordedVideo()">确认上传</button>
+                <button type="button" class="btn-back" onclick="goBackToRecord()">重新录制</button>
+            </form>
+        </div>
+        
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <div id="rejectedContent" style="display: none;">
+        <div class="rejected-message">
+            您未同意权限许可，无法使用本系统功能。<br>
+            请刷新页面并同意权限后再试。
+        </div>
+    </div>
+
+    <div id="personalInfoOverlay" class="personal-info-overlay">
+        <div class="personal-info-modal">
+            <h2>感谢您的上传！</h2>
+            <div class="disclaimer">
+                <strong>自愿填写说明：</strong><br>
+                以下内容完全是自愿填写，每一项都可以选填。您的个人信息会严格保密，仅用于内部研发分析和致谢。如果不想填写可以选择跳过。
+            </div>
+            <form id="personalInfoForm">
+                <input type="hidden" name="video_id" id="videoIdInput">
+                <div class="form-group">
+                    <label>姓名/昵称/ID：</label>
+                    <input type="text" name="name" placeholder="请输入姓名、昵称或ID（选填）">
+                </div>
+                <div class="form-group">
+                    <label>年龄：</label>
+                    <input type="number" name="age" placeholder="请输入年龄（选填）" min="0" max="150">
+                </div>
+                <div class="form-group">
+                    <label>性别：</label>
+                    <select name="gender">
+                        <option value="">请选择（选填）</option>
+                        <option value="male">男</option>
+                        <option value="female">女</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>为何使用手语：</label>
+                    <textarea name="reason" rows="3" placeholder="请简述您使用手语的原因（选填）"></textarea>
+                </div>
+                <div class="permission-buttons">
+                    <button type="button" class="btn-skip" onclick="skipPersonalInfo()">跳过</button>
+                    <button type="submit" class="btn-agree">提交信息</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="finalSuccess" class="final-success hidden">
+        <h2>上传完成！</h2>
+        <p>感谢您的贡献，您的视频已成功上传。</p>
+        <button onclick="resetForm()">继续上传</button>
+    </div>
+
+    <script>
+        function handlePermission(accepted) {
+            const overlay = document.getElementById('permissionOverlay');
+            const mainContent = document.getElementById('mainContent');
+            const rejectedContent = document.getElementById('rejectedContent');
+            
+            overlay.style.display = 'none';
+            
+            if (accepted) {
+                localStorage.setItem('permissionGranted', 'true');
+                mainContent.classList.remove('disabled-content');
+            } else {
+                mainContent.style.display = 'none';
+                rejectedContent.style.display = 'block';
+            }
+        }
+        
+        function toggleEmotionField(show) {
+            const emotionSection = document.getElementById('emotionSection');
+            if (show) {
+                emotionSection.classList.remove('hidden');
+            } else {
+                emotionSection.classList.add('hidden');
+                document.getElementById('emotionSelect').value = '';
+                document.getElementById('otherEmotionInput').classList.add('hidden');
+            }
+        }
+        
+        function toggleOtherEmotion() {
+            const select = document.getElementById('emotionSelect');
+            const otherInput = document.getElementById('otherEmotionInput');
+            if (select.value === 'other') {
+                otherInput.classList.remove('hidden');
+            } else {
+                otherInput.classList.add('hidden');
+            }
+        }
+        
+        function toggleEmotionField2(show) {
+            const emotionSection = document.getElementById('emotionSection2');
+            if (show) {
+                emotionSection.classList.remove('hidden');
+            } else {
+                emotionSection.classList.add('hidden');
+                document.getElementById('emotionSelect2').value = '';
+                document.getElementById('otherEmotionInput2').classList.add('hidden');
+            }
+        }
+        
+        function toggleOtherEmotion2() {
+            const select = document.getElementById('emotionSelect2');
+            const otherInput = document.getElementById('otherEmotionInput2');
+            if (select.value === 'other') {
+                otherInput.classList.remove('hidden');
+            } else {
+                otherInput.classList.add('hidden');
+            }
+        }
+        
+        function selectUploadMode() {
+            document.getElementById('selectMode').style.display = 'none';
+            document.getElementById('uploadHintOverlay').style.display = 'flex';
+        }
+        
+        function confirmUploadHint() {
+            document.getElementById('uploadHintOverlay').style.display = 'none';
+            document.getElementById('uploadFormSection').style.display = 'block';
+        }
+        
+        function selectRecordMode() {
+            document.getElementById('selectMode').style.display = 'none';
+            document.getElementById('recordSection').style.display = 'block';
+        }
+        
+        function goBackToSelect() {
+            document.getElementById('selectMode').style.display = 'block';
+            document.getElementById('uploadFormSection').style.display = 'none';
+            document.getElementById('recordSection').style.display = 'none';
+            document.getElementById('recordFormSection').style.display = 'none';
+        }
+        
+        function goBackToRecord() {
+            document.getElementById('recordFormSection').style.display = 'none';
+            document.getElementById('recordSection').style.display = 'block';
+            document.getElementById('startRecording').style.display = 'inline-block';
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            const granted = localStorage.getItem('permissionGranted');
+            if (granted === 'true') {
+                document.getElementById('permissionOverlay').style.display = 'none';
+            } else {
+                document.getElementById('mainContent').classList.add('disabled-content');
+            }
+        });
+        
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const granted = localStorage.getItem('permissionGranted');
+            if (granted !== 'true') {
+                alert('请先同意权限许可');
+                return;
+            }
+            
+            const hasEmotion = document.querySelector('input[name="has_emotion"]:checked').value;
+            const emotionSelect = document.getElementById('emotionSelect');
+            const otherEmotionInput = document.querySelector('input[name="emotion_other"]');
+            
+            let emotion = '';
+            if (hasEmotion === 'yes') {
+                if (emotionSelect.value === 'other') {
+                    emotion = otherEmotionInput.value || '其他';
+                } else {
+                    emotion = emotionSelect.value;
+                }
+            }
+            
+            const formData = new FormData(this);
+            formData.set('emotion', emotion);
+            
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            }).then(res => res.json()).then(data => {
+                document.getElementById('videoIdInput').value = data.filename;
+                document.getElementById('personalInfoOverlay').style.display = 'flex';
+            }).catch(err => {
+                alert('上传失败: ' + err.message);
+            });
+        });
+
+        function skipPersonalInfo() {
+            document.getElementById('personalInfoOverlay').style.display = 'none';
+            showFinalSuccess();
+        }
+
+        document.getElementById('personalInfoForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            fetch('/save-personal-info', {
+                method: 'POST',
+                body: formData
+            }).then(res => res.json()).then(data => {
+                document.getElementById('personalInfoOverlay').style.display = 'none';
+                showFinalSuccess();
+            }).catch(err => {
+                alert('提交失败: ' + err.message);
+            });
+        });
+
+        function showFinalSuccess() {
+            document.getElementById('mainContent').style.display = 'none';
+            document.getElementById('finalSuccess').classList.remove('hidden');
+        }
+
+        function resetForm() {
+            document.getElementById('finalSuccess').classList.add('hidden');
+            document.getElementById('mainContent').style.display = 'block';
+            document.getElementById('selectMode').style.display = 'block';
+            document.getElementById('uploadFormSection').style.display = 'none';
+            document.getElementById('recordSection').style.display = 'none';
+            document.getElementById('recordFormSection').style.display = 'none';
+            document.getElementById('uploadForm').reset();
+            document.getElementById('emotionSection').classList.add('hidden');
+            document.getElementById('emotionSection2').classList.add('hidden');
+
+            // ── 重置录制状态 ──
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+                mediaStream = null;
+            }
+            document.getElementById('preview').srcObject = null;
+            document.getElementById('permissionPrompt').style.display = 'flex';
+            document.getElementById('startRecording').style.display = 'none';
+            document.getElementById('stopRecording').style.display = 'none';
+            document.getElementById('switchCamera').style.display = 'none';
+            document.getElementById('recordingIndicator').style.display = 'none';
+            document.getElementById('recordingTime').textContent = '00:00';
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            recordedChunks = [];
+            recordedBlob = null;
+            recordedDuration = '00:00';
+            mediaRecorder = null;
+        }
+
+        let mediaStream;
+        let mediaRecorder;
+        let recordedChunks = [];
+        let recordingStartTime;
+        let recordingTimer;
+        let isFrontCamera = true;
+
+        async function requestCameraPermission() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('permissionPrompt').innerHTML = `
+                    <p style="margin-bottom: 20px;">浏览器不支持摄像头功能</p>
+                    <p style="font-size: 14px; text-align: center; padding: 0 20px;">请使用 Chrome、Firefox、Safari 或 Edge 浏览器，并确保通过 HTTPS 访问</p>
+                `;
+                return;
+            }
+            
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        facingMode: 'user',
+                        width: { ideal: 1280, max: 1920 },
+                        height: { ideal: 720, max: 1080 },
+                        frameRate: { ideal: 30, max: 60 }
+                    },
+                    audio: true
+                });
+                const preview = document.getElementById('preview');
+                preview.srcObject = mediaStream;
+                
+                document.getElementById('permissionPrompt').style.display = 'none';
+                document.getElementById('startRecording').style.display = 'inline-block';
+                document.getElementById('switchCamera').style.display = 'inline-block';
+            } catch (err) {
+                console.error('无法访问摄像头:', err);
+                if (err.name === 'NotAllowedError') {
+                    document.getElementById('permissionPrompt').innerHTML = `
+                        <p style="margin-bottom: 20px;">摄像头权限被拒绝</p>
+                        <p style="font-size: 14px; text-align: center; padding: 0 20px;">请在浏览器设置中允许摄像头和麦克风权限后点击下方按钮重试</p>
+                        <button id="requestPermission" class="btn-camera" onclick="requestCameraPermission()" style="margin-top: 20px;">重新授权</button>
+                    `;
+                } else if (err.name === 'NotFoundError') {
+                    document.getElementById('permissionPrompt').innerHTML = `
+                        <p style="margin-bottom: 20px;">未检测到摄像头设备</p>
+                        <p style="font-size: 14px; text-align: center; padding: 0 20px;">请连接摄像头设备后重试</p>
+                    `;
+                } else {
+                    document.getElementById('permissionPrompt').innerHTML = `
+                        <p style="margin-bottom: 20px;">无法访问摄像头</p>
+                        <p style="font-size: 14px; text-align: center; padding: 0 20px;">错误: ${err.message}</p>
+                    `;
+                }
+            }
+        }
+
+        async function switchCamera() {
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+            }
+            
+            isFrontCamera = !isFrontCamera;
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    video: { 
+                        facingMode: isFrontCamera ? 'user' : 'environment',
+                        width: { ideal: 1280, max: 1920 },
+                        height: { ideal: 720, max: 1080 },
+                        frameRate: { ideal: 30, max: 60 }
+                    },
+                    audio: true
+                });
+                const preview = document.getElementById('preview');
+                preview.srcObject = mediaStream;
+            } catch (err) {
+                console.error('切换摄像头失败:', err);
+                alert('切换摄像头失败');
+            }
+        }
+
+        let countdownInterval = null;
+        
+        function startRecording() {
+            const granted = localStorage.getItem('permissionGranted');
+            if (granted !== 'true') {
+                alert('请先同意权限许可');
+                return;
+            }
+
+            if (!mediaStream) {
+                alert('请先允许摄像头访问');
+                return;
+            }
+
+            document.getElementById('startRecording').style.display = 'none';
+            document.getElementById('switchCamera').style.display = 'none';
+            
+            const countdownOverlay = document.getElementById('countdownOverlay');
+            countdownOverlay.textContent = '3';
+            countdownOverlay.style.display = 'flex';
+
+            let countdown = 3;
+            
+            countdownInterval = setInterval(function() {
+                countdown--;
+                if (countdown > 0) {
+                    countdownOverlay.textContent = countdown;
+                } else {
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
+                    countdownOverlay.style.display = 'none';
+                    startRecordingAfterCountdown();
+                }
+            }, 1000);
+        }
+
+        function startRecordingAfterCountdown() {
+            document.getElementById('stopRecording').style.display = 'inline-block';
+            document.getElementById('recordingIndicator').style.display = 'block';
+            
+            recordedChunks = [];
+            recordingStartTime = Date.now();
+            
+            mediaRecorder = new MediaRecorder(mediaStream);
+
+            mediaRecorder.ondataavailable = function(e) {
+                if (e.data.size > 0) {
+                    recordedChunks.push(e.data);
+                }
+            };
+
+            mediaRecorder.start(1000);
+            
+            recordingTimer = setInterval(updateRecordingTime, 1000);
+        }
+
+        function updateRecordingTime() {
+            const elapsed = Date.now() - recordingStartTime;
+            const minutes = Math.floor(elapsed / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            document.getElementById('recordingTime').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        let recordedBlob = null;
+        let recordedDuration = '00:00';
+        
+        function stopRecording() {
+            document.getElementById('stopRecording').style.display = 'none';
+            document.getElementById('recordingIndicator').style.display = 'none';
+            
+            recordedDuration = document.getElementById('recordingTime').textContent;
+            clearInterval(recordingTimer);
+            document.getElementById('recordingTime').textContent = '00:00';
+            
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.onstop = handleRecordingStop;
+                mediaRecorder.stop();
+            }
+        }
+        
+        function handleRecordingStop() {
+            recordedBlob = new Blob(recordedChunks, { type: 'video/webm' });
+            document.getElementById('recordSection').style.display = 'none';
+            document.getElementById('recordedDuration').textContent = recordedDuration;
+            document.getElementById('recordFormSection').style.display = 'block';
+        }
+        
+        function submitRecordedVideo() {
+            if (!recordedBlob) {
+                alert('请先录制视频');
+                return;
+            }
+            
+            const hasEmotion = document.querySelector('#recordForm input[name="has_emotion"]:checked').value;
+            const emotionSelect = document.getElementById('emotionSelect2');
+            const otherEmotionInput = document.querySelector('#recordForm input[name="emotion_other"]');
+            
+            let emotion = '';
+            if (hasEmotion === 'yes') {
+                if (emotionSelect.value === 'other') {
+                    emotion = otherEmotionInput.value || '其他';
+                } else {
+                    emotion = emotionSelect.value;
+                }
+            }
+
+            const vocab = document.querySelector('#recordForm input[name="vocab"]').value;
+            const area = document.querySelector('#recordForm select[name="area"]').value;
+
+            const formData = new FormData();
+            formData.append('video', recordedBlob, `recording_${Date.now()}.webm`);
+            formData.append('vocab', vocab);
+            formData.append('area', area);
+            formData.append('has_emotion', hasEmotion);
+            formData.append('emotion', emotion);
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            }).then(res => res.json()).then(data => {
+                document.getElementById('videoIdInput').value = data.filename;
+                document.getElementById('personalInfoOverlay').style.display = 'flex';
+            }).catch(err => {
+                alert('上传失败: ' + err.message);
+            });
+        }
+
+
+
+    </script>
+</body>
+</html>
