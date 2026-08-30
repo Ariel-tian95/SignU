@@ -22,6 +22,12 @@ training database/
 .claude/
 .matplotlib/
 
+# 个人文档（不上传 GitHub）
+代码汇总备份.*
+提示词.*
+计划大纲.md
+课程设计-AI提示词.md
+
 # 系统临时文件
 Thumbs.db
 .DS_Store
